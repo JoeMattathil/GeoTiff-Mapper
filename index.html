@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geo Mapper</title>
+    <link rel="stylesheet" href="leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Navigation Bar -->
+      <header class="header">
+        <div class="header-left">
+          <h1 class="app-title">🦅 Geo Mapper</h1>
+        </div>
+        <div class="header-center">
+          <div class="search-container">
+            <input
+              type="text"
+              id="coordinateSearch"
+              placeholder="Enter coordinates (lat, lng)"
+              class="form-control search-input"
+            />
+            <button id="searchBtn" class="btn btn--primary btn--sm">
+              Search
+            </button>
+            <button id="clearSearchBtn" class="btn btn--secondary btn--sm">
+              Clear
+            </button>
+          </div>
+        </div>
+        <div class="header-right">
+          <button id="currentLocationBtn" class="btn btn--outline btn--sm">
+            My Location
+          </button>
+          <div class="status-indicator">
+            <span id="connectionStatus" class="status status--success"
+              >Offline Ready</span
+            >
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <div class="main-container">
+        <!-- Left Sidebar -->
+        <aside class="left-sidebar">
+          <div class="sidebar-section">
+            <h3>Legend Selection</h3>
+            <div class="form-group">
+              <select id="legendSelector" class="form-control">
+                <option value="">Select Legend Type</option>
+              </select>
+            </div>
+            <button
+              id="createCustomLegendBtn"
+              class="btn btn--secondary btn--full-width"
+            >
+              Create Custom Legend
+            </button>
+            <button
+              type="button"
+              class="btn btn--danger btn--full-width"
+              id="deleteLegendBtn"
+            >
+              Delete Legend
+            </button>
+          </div>
+
+          <div class="sidebar-section">
+            <h3>Data View</h3>
+            <button id="viewLegendBtn" class="btn btn--outline btn--full-width">
+              View Legend Data
+            </button>
+            <button id="fullscreenBtn" class="btn btn--outline btn--full-width">
+              Toggle Fullscreen
+            </button>
+            <button
+              id="clearAllDataBtn"
+              class="btn btn--outline btn--full-width btn--danger"
+            >
+              Clear All Data
+            </button>
+          </div>
+
+          <div class="sidebar-section">
+            <h3>GeoTIFF Map Upload</h3>
+            <div id="geotiffUploadArea" class="upload-area">
+              <div class="upload-content">
+                <p>Drag & drop GeoTIFF files here</p>
+                <p>or</p>
+                <input
+                  type="file"
+                  id="geotiffFileInput"
+                  accept=".tif,.tiff"
+                  class="hidden"
+                />
+                <button
+                  id="selectGeoTiffBtn"
+                  class="btn btn--secondary btn--sm"
+                >
+                  Select GeoTIFF File
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Map Container -->
+        <main class="map-container">
+          <div id="map"></div>
+
+          <!-- FULLSCREEN LEGEND CONTROL - ADD THIS ENTIRE BLOCK -->
+          <div
+            id="fullscreenLegendControl"
+            class="fullscreen-legend-control hidden"
+          >
+            <div class="legend-header">
+              <h4><strong>LEGEND</strong></h4>
+              <button id="closeLegendControl" class="close-btn">×</button>
+            </div>
+            <div id="legendCheckboxes" class="legend-checkboxes"></div>
+
+            <!-- Coordinate Search Section -->
+            <div class="legend-footer">
+              <h5>Go To</h5>
+              <div class="coord-search-container">
+                <input
+                  type="text"
+                  id="fullscreenCoordSearch"
+                  placeholder="lat, lng"
+                  class="form-control coord-search-input"
+                />
+                <button
+                  id="fullscreenSearchBtn"
+                  class="btn btn--primary btn--sm coord-search-btn"
+                >
+                  Go
+                </button>
+                <button
+                  id="fullscreenClearSearchBtn"
+                  class="btn btn--secondary btn--sm coord-search-btn"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="right-sidebar">
+          <div class="sidebar-section">
+            <h3>Data Manage</h3>
+            <!-- TEMPORARILY HIDDEN: EXPORT/IMPORT JSON
+            <button
+              id="downloadJsonBtn"
+              class="btn btn--outline btn--full-width"
+            >
+              Export as JSON
+            </button>
+            <input
+              type="file"
+              id="importJsonFileInput"
+              accept=".json"
+              style="display: none"
+            />
+            <button id="importJsonBtn" class="btn btn--outline btn--full-width">
+              Import Data from JSON
+            </button>
+            -->
+            <button id="exportDataBtn" class="btn btn--primary btn--full-width">
+              Export to Excel
+            </button>
+            <input
+              type="file"
+              id="importExcelFileInput"
+              accept=".xlsx,.xls,.csv"
+              style="display: none"
+            />
+            <button
+              id="importExcelBtn"
+              class="btn btn--outline btn--full-width"
+            >
+              Import Data from Excel
+            </button>
+            <button
+              id="editLegendPropertiesBtn"
+              class="btn btn--secondary btn--full-width"
+            >
+              Edit Legend Properties
+            </button>
+          </div>
+          <!-- TEMPORARILY HIDDEN: DIALER
+          <div class="sidebar-section">
+            <h3>Dialer</h3>
+            <div class="dialer-container">
+              <input
+                type="tel"
+                id="phoneNumberInput"
+                placeholder="CONTACT NUMBER"
+              />
+              <a id="callButton" class="call-icon" href="#">&#9742;</a>
+            </div>
+          </div>
+          -->
+
+          <!-- ✅ Coordinates section placed below Statistics box -->
+          <div class="sidebar-section">
+            <div class="coordinates-display">
+              <span id="currentCoords">Click on map to see coordinates</span>
+            </div>
+          </div>
+          <div class="sidebar-section">
+            <div class="measure-path">
+              <span id="measurePath">Measure Path</span>
+              <button id="measureButton" class="btn btn--outline btn--sm">
+                Start
+              </button>
+            </div>
+          </div>
+
+          <div class="sidebar-section">
+            <div class="toggle-container">
+              <label class="toggle-label">Plot All Legends</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="plotAllLegendsToggle" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+          <!-- TEMPORARILY HIDDEN: RECENT ACTIVITY
+          <div class="sidebar-section">
+            <h3>Recent Activity</h3>
+            <div id="activityLog" class="activity-log">
+              <p class="activity-item">Application initialized</p>
+            </div>
+          </div>
+          -->
+        </aside>
+      </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Custom Legend Creator Modal -->
+    <div id="customLegendModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Create Custom Legend</h2>
+          <button class="modal-close" id="closeCustomLegendModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <form id="customLegendForm">
+            <div class="form-group">
+              <label class="form-label">Legend Name</label>
+              <input
+                type="text"
+                id="legendName"
+                class="form-control"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Symbol</label>
+              <input
+                type="text"
+                id="legendSymbol"
+                class="form-control"
+                maxlength="3"
+                placeholder="e.g., X, #, ★"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Color</label>
+              <input
+                type="color"
+                id="legendColor"
+                class="form-control"
+                value="#2E8B57"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Custom Fields</label>
+              <div id="customFields">
+                <!-- Custom fields will be added here -->
+              </div>
+              <button
+                type="button"
+                id="addCustomField"
+                class="btn btn--secondary btn--sm"
+              >
+                Add Field
+              </button>
+            </div>
+            <div class="modal-actions">
+              <button type="submit" class="btn btn--primary">
+                Create Legend
+              </button>
+              <button
+                type="button"
+                class="btn btn--secondary"
+                id="cancelCustomLegend"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend Properties Editor Modal -->
+    <div id="editLegendPropertiesModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Edit Legend Properties</h2>
+          <button class="modal-close" id="closeEditLegendPropertiesModal">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <form id="editLegendPropertiesForm">
+            <div class="form-group">
+              <label class="form-label">Select Legend</label>
+              <select id="editLegendSelector" class="form-control" required>
+                <option value="">Choose a legend to edit</option>
+              </select>
+            </div>
+            <div id="legendPropertiesContainer" style="display: none">
+              <div class="form-group">
+                <label class="form-label">Legend Name</label>
+                <input
+                  type="text"
+                  id="editLegendName"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Symbol</label>
+                <input
+                  type="text"
+                  id="editLegendSymbol"
+                  class="form-control"
+                  maxlength="3"
+                  placeholder="e.g., X, #, ★"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Color</label>
+                <input
+                  type="color"
+                  id="editLegendColor"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Fields</label>
+                <div id="editLegendFields">
+                  <!-- Fields will be populated dynamically -->
+                </div>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button
+                type="button"
+                class="btn btn--primary"
+                id="cancelEditLegendProperties"
+              >
+                OK
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data Entry Modal -->
+    <div id="dataEntryModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="dataEntryTitle">Add Data</h2>
+          <button class="modal-close" id="closeDataEntryModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="dataEntryForm">
+            <div class="form-group">
+              <label class="form-label">Location</label>
+              <input
+                type="text"
+                id="locationCoords"
+                class="form-control"
+                readonly
+              />
+            </div>
+            <div id="dynamicFields">
+              <!-- Dynamic fields will be added here based on selected legend -->
+            </div>
+            <div class="modal-actions">
+              <button type="submit" class="btn btn--primary">Save Data</button>
+              <button
+                type="button"
+                class="btn btn--secondary"
+                id="cancelDataEntry"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- View Legend Data Modal -->
+    <div id="viewDataModal" class="modal hidden">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h2>SELECTED LEGEND DATA</h2>
+          <button class="modal-close" id="closeViewDataModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="data-table-container">
+            <!-- The JS will populate the head and body of this table -->
+            <table class="data-table">
+              <thead id="dataTableHead"></thead>
+              <tbody id="dataTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- MODIFIED FOOTER -->
+        <div class="modal-footer">
+          <!-- New button, aligned left -->
+          <button id="addNewEntryBtn" class="btn">Add New</button>
+          <!-- Existing button, aligned right -->
+          <button id="saveLegendDataBtn" class="btn btn--primary">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+      <div class="loading-spinner"></div>
+      <p>Processing...</p>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="leaflet.js"></script>
+    <script src="dist/xlsx.full.min.js"></script>
+    <script src="dist/umd.js"></script>
+    <!-- <script src="https://unpkg.com/geotiff/dist/geotiff.browser.min.js"></script> -->
+    <script src="dist/georaster.browser.min.js"></script>
+    <script src="dist/georaster-layer-for-leaflet.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
